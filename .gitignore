@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data_cache/
+state/
+.venv/
+.idea/
+.vscode/

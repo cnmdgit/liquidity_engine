@@ -1,0 +1,77 @@
+{
+  "universe": {
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "MUUSDT"],
+    "max_concurrent_positions": 2,
+    "correlation_guard": true,
+    "symbol_max_leverage": {
+      "BTCUSDT": 75.0,
+      "ETHUSDT": 75.0,
+      "SOLUSDT": 50.0,
+      "BNBUSDT": 50.0,
+      "MUUSDT": 20.0
+    }
+  },
+  "liquidation_model": {
+    "lookback_days": 7,
+    "price_bin_pct": 0.0025,
+    "leverages": [10, 20, 25, 50],
+    "leverage_weights": [0.20, 0.35, 0.30, 0.15],
+    "mmr": 0.004,
+    "bsl_ssl_boost": 1.35,
+    "scan_range_pct": 0.035,
+    "min_liq_score": 150.0
+  },
+  "signal": {
+    "htf_bias_gate": true,
+    "long_requires_bull_4h": true,
+    "min_exhaustion_score": 75.0,
+    "wick_ratio_min": 0.45,
+    "oi_drop_threshold_pct": -0.004,
+    "taker_ratio_short_max": 0.48,
+    "taker_ratio_long_min": 0.52,
+    "kill_switch_atr_mult": 1.8,
+    "kill_switch_oi_surge_pct": 0.008,
+    "entry_valid_hours": 4,
+    "zone_atr_mult": 0.6,
+    "zone_min_pct": 0.004,
+    "sl_atr_buffer": 0.35,
+    "sl_min_pct": 0.016,
+    "sl_max_pct": 0.032,
+    "tp_r_multiple": 2.4,
+    "cooldown_bars_5m": 24
+  },
+  "execution": {
+    "initial_equity": 100000.0,
+    "first_layer_ratio": 0.40,
+    "second_layer_ratio": 0.60,
+    "allow_addon": false,
+    "risk_per_trade_pct": 0.012,
+    "max_notional_equity_mult": 4.0
+  },
+  "exit": {
+    "tp1_r": 0.70,
+    "tp1_close_ratio": 0.60,
+    "be_trigger_r": 0.65,
+    "be_time_hours": 6.0,
+    "be_time_min_r": 0.40,
+    "fee_buffer_pct": 0.0012,
+    "early_lock_min_r": 1.30,
+    "early_lock_max_r": 2.00,
+    "trail_trigger_r": 1.40,
+    "trail_r_offset": 0.55,
+    "trail_atr_mult": 1.8,
+    "max_hold_hours": 48.0
+  },
+  "costs": {
+    "taker_fee": 0.0005,
+    "maker_fee": 0.0002,
+    "base_slippage": 0.0002,
+    "high_vol_slippage": 0.0005,
+    "high_vol_bar_atr_mult": 2.0
+  },
+  "paper_monitor": {
+    "poll_interval_seconds": 60,
+    "state_file": "state/paper_state.json",
+    "webhook_url": ""
+  }
+}

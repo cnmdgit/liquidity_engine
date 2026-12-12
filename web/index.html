@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH-01 策略-流动性 · 本地实盘/回测看板</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #172033;
+      --border: #232f46;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .num { font-variant-numeric: tabular-nums; font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(11, 15, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      color: #fff; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 6px; letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs {
+      display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 3px;
+    }
+    .tab {
+      background: transparent; color: var(--muted); border: none; padding: 6px 14px;
+      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.15s;
+    }
+    .tab.active { background: var(--blue); color: #fff; }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--cyan); color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    select.btn { padding-right: 24px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
+      background: var(--panel); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.scanning { background: var(--amber); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; }
+    .hidden { display: none !important; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    .section-title {
+      font-size: 14px; font-weight: 700; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .section-title span.tag {
+      font-size: 11px; color: var(--muted); font-weight: 500;
+    }
+
+    .radar-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    @media (max-width: 960px) { .radar-grid { grid-template-columns: 1fr; } }
+    .radar-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .radar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .sym-name { font-size: 16px; font-weight: 700; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .b-bear { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .b-bull { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .b-range { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .b-hunt { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .b-wait { background: rgba(59, 130, 246, 0.14); color: #60a5fa; }
+    .b-pos { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+
+    .zone-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 8px; border-radius: 6px; background: var(--panel-2); margin-top: 6px; font-size: 12px;
+    }
+    .zone-short { border-left: 3px solid var(--red); }
+    .zone-long { border-left: 3px solid var(--green); }
+
+    .two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .two-col { grid-template-columns: 1fr; } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left; color: var(--muted); font-weight: 600; padding: 8px 10px;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(35, 47, 70, 0.55); white-space: nowrap; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .table-wrap { overflow-x: auto; }
+
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .bar-track { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; }
+
+    .event-list { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .event-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px;
+    }
+    .event-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+    .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+
+    .chart-box { width: 100%; height: 220px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">CH-01</span>
+      <div>
+        <h1>策略-流动性 · LIQUIDITY ENGINE</h1>
+        <div class="sub">V4 · 4H 非对称趋势门控 · EXTREME(≥150) 极高清算区 · 40/60 双层建仓 · 禁补仓 · TP1(+0.7R) 平 60% 推保本</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="tabs">
+        <button class="tab active" id="tab-live" onclick="switchView('live')">实时纸盘监控</button>
+        <button class="tab" id="tab-bt" onclick="switchView('backtest')">历史回测报告</button>
+      </div>
+      <select class="btn hidden" id="report-select" onchange="loadBacktest()"></select>
+      <button class="btn" id="btn-scan" onclick="triggerScan()">立即巡检一次</button>
+      <div class="status-pill">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">就绪</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= LIVE PAPER VIEW ================= -->
+    <section id="view-live">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">纸盘账户净值 (Equity)</div>
+          <div class="kpi-val num" id="live-equity">$100,000.00</div>
+          <div class="kpi-sub num" id="live-ret">基准 $100,000 · +0.00%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">累计已实现净盈亏 (含全额费率)</div>
+          <div class="kpi-val num" id="live-net">$0.00</div>
+          <div class="kpi-sub num" id="live-cost">手续费 $0.00 · 滑点 $0.00</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">胜率 / Profit Factor</div>
+          <div class="kpi-val num" id="live-wr">0.0% · PF 0.00</div>
+          <div class="kpi-sub num" id="live-wl">0 笔已平仓 (0W / 0BE / 0L)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">在途仓位 / 挂单计划</div>
+          <div class="kpi-val num" id="live-pos-cnt">0 仓 · 0 挂单</div>
+          <div class="kpi-sub" id="live-sync">等待首次实时扫盘...</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>流动性标的池雷达（实时清算密集区 & 4H 趋势门控）</span>
+        <span class="tag">仅对 EXTREME(≥150) 极高清算区狩猎，无密集区强制空仓等待</span>
+      </div>
+      <div class="radar-grid" id="radar-grid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title">
+            <span>在途持仓 & 40/60 挂单计划</span>
+            <span class="tag">禁补仓铁律 · TP1(+0.7R) 平 60% 推保本</span>
+          </div>
+          <div class="table-wrap" id="live-active-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="section-title">
+            <span>实时动态事件流</span>
+            <span class="tag">最近 40 条</span>
+          </div>
+          <div class="event-list" id="live-events"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>纸盘已平仓完整明细</span>
+          <span class="tag">按平仓时间倒序</span>
+        </div>
+        <div class="table-wrap" id="live-closed-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ================= BACKTEST VIEW ================= -->
+    <section id="view-backtest" class="hidden">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">期末账户净值</div>
+          <div class="kpi-val num" id="bt-equity">-</div>
+          <div class="kpi-sub num" id="bt-ret">-</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">胜率 / Profit Factor</div>
+          <div class="kpi-val num" id="bt-wr">-</div>
+          <div class="kpi-sub num" id="bt-wl">-</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">最大回撤 / 单笔期望</div>
+          <div class="kpi-val num" id="bt-dd">-</div>
+          <div class="kpi-sub num" id="bt-avgr">-</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">真实交易成本合计</div>
+          <div class="kpi-val num" id="bt-cost">-</div>
+          <div class="kpi-sub num" id="bt-cost-sub">-</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title">
+            <span>累计净值曲线（逐笔已实现净值）</span>
+            <span class="tag" id="bt-file-label">-</span>
+          </div>
+          <div class="chart-box" id="bt-chart"></div>
+        </div>
+        <div class="card">
+          <div class="section-title">
+            <span>平仓原因归因 & 多空/币种拆解</span>
+            <span class="tag">含全额费率与滑点</span>
+          </div>
+          <div id="bt-attr"></div>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);" id="bt-breakdowns"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>历史回测交易明细</span>
+          <span class="tag" id="bt-trade-count">-</span>
+        </div>
+        <div class="table-wrap" id="bt-trades-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentView = 'live';
+    const fmtUSD = (v) => (v >= 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPlainUSD = (v) => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtTime = (ms) => {
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('view-live').classList.toggle('hidden', view !== 'live');
+      document.getElementById('view-backtest').classList.toggle('hidden', view !== 'backtest');
+      document.getElementById('tab-live').classList.toggle('active', view === 'live');
+      document.getElementById('tab-bt').classList.toggle('active', view === 'backtest');
+      document.getElementById('report-select').classList.toggle('hidden', view !== 'backtest');
+      document.getElementById('btn-scan').classList.toggle('hidden', view !== 'live');
+      if (view === 'backtest') loadReportList();
+    }
+
+    async function loadLive() {
+      try {
+        const res = await fetch('/api/live');
+        const data = await res.json();
+        const k = data.kpi;
+        const m = data.meta;
+
+        const dot = document.getElementById('status-dot');
+        dot.classList.toggle('scanning', !!m.is_scanning);
+        document.getElementById('status-text').textContent = m.is_scanning
+          ? '正在巡检...'
+          : (m.last_scan_error ? '巡检异常' : `每 ${m.poll_seconds}s 自动巡检`);
+
+        document.getElementById('live-equity').textContent = fmtPlainUSD(k.equity);
+        document.getElementById('live-ret').innerHTML =
+          `基准 ${fmtPlainUSD(k.initial_equity)} · <span class="${k.return_pct >= 0 ? 'pos' : 'neg'}">${k.return_pct >= 0 ? '+' : ''}${k.return_pct.toFixed(2)}%</span>`;
+
+        const netEl = document.getElementById('live-net');
+        netEl.textContent = fmtUSD(k.total_net_pnl);
+        netEl.className = 'kpi-val num ' + (k.total_net_pnl >= 0 ? 'pos' : 'neg');
+        document.getElementById('live-cost').textContent = `手续费 ${fmtPlainUSD(k.total_fee)} · 滑点 ${fmtPlainUSD(k.total_slippage)}`;
+
+        document.getElementById('live-wr').textContent = `${k.win_rate_pct.toFixed(1)}% · PF ${k.profit_factor.toFixed(2)}`;
+        document.getElementById('live-wl').textContent = `${k.total_trades} 笔已平仓 (${k.wins}W / ${k.breakevens}BE / ${k.losses}L)`;
+
+        document.getElementById('live-pos-cnt').textContent = `${k.active_count} 仓 · ${k.pending_count} 挂单`;
+        document.getElementById('live-sync').textContent = m.last_scan_error
+          ? `错误: ${m.last_scan_error}`
+          : (m.last_scan_utc ? `上次同步: ${new Date(m.last_scan_utc).toLocaleTimeString()}` : '尚未执行实时扫盘，可点右上角「立即巡检一次」');
+
+        // Radar cards
+        const radarHtml = (data.radar || []).map(r => {
+          const biasCls = r.htf_bias === 'BEAR' ? 'b-bear' : (r.htf_bias === 'BULL' ? 'b-bull' : 'b-range');
+          const stCls = r.status === 'HUNTING' ? 'b-hunt' : (r.status === 'IN_POSITION' ? 'b-pos' : 'b-wait');
+          const zonesHtml = (r.zones && r.zones.length)
+            ? r.zones.map(z => `
+                <div class="zone-row ${z.side === 'SHORT_LIQ' ? 'zone-short' : 'zone-long'}">
+                  <span>${z.side === 'SHORT_LIQ' ? '上方空头清算' : '下方多头清算'} ${z.confluence ? '★4H共振' : ''}</span>
+                  <span class="num">${z.price_low} ~ ${z.price_high}</span>
+                  <span class="num ${z.liq_score >= 150 ? 'warn' : ''}">${z.liq_score}分 (${z.bucket})</span>
+                </div>`).join('')
+            : '<div class="zone-row" style="color:var(--muted)">当前 ±3.5% 内无高/极高清算密集区 · 空仓等待</div>';
+
+          return `
+            <div class="radar-card">
+              <div class="radar-head">
+                <div>
+                  <span class="sym-name">${r.symbol}</span>
+                  <span class="num" style="margin-left:8px;font-size:15px">${r.mark_price ? r.mark_price : '--'}</span>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <span class="badge ${biasCls}">4H ${r.htf_bias || '--'}</span>
+                  <span class="badge ${stCls}">${r.status || 'INIT'}</span>
+                </div>
+              </div>
+              <div class="num" style="font-size:11.5px;color:var(--muted);margin-bottom:8px">
+                ATR15m: ${r.atr_15m || '--'} · OI: ${r.oi_usdt ? '$' + (r.oi_usdt / 1e6).toFixed(1) + 'M' : '--'} · 更新 ${r.updated_at || '--'}
+              </div>
+              ${zonesHtml}
+            </div>`;
+        }).join('');
+        document.getElementById('radar-grid').innerHTML = radarHtml;
+
+        // Active & Pending table
+        const activeRows = (data.active_positions || []).map(p => `
+          <tr>
+            <td><b>${p.symbol}</b> <span class="badge ${p.side === 'SHORT' ? 'b-bear' : 'b-bull'}">${p.side}</span></td>
+            <td>持仓 (${p.filled_ratio}%) ${p.tp1_taken ? '· 已领TP1' : ''}</td>
+            <td class="num">${p.entry_price} → ${p.mark_price}</td>
+            <td class="num">SL ${p.current_sl} / TP ${p.tp_price}</td>
+            <td class="num ${p.unrealized_pnl >= 0 ? 'pos' : 'neg'}">${fmtUSD(p.unrealized_pnl)} (${p.unrealized_r >= 0 ? '+' : ''}${p.unrealized_r}R)</td>
+          </tr>`).join('');
+        const pendingRows = (data.pending_orders || []).map(o => `
+          <tr>
+            <td><b>${o.symbol}</b> <span class="badge ${o.side === 'SHORT' ? 'b-bear' : 'b-bull'}">${o.side}</span></td>
+            <td>挂单等待</td>
+            <td class="num">区间 [${o.zone_low} ~ ${o.zone_high}]</td>
+            <td class="num">SL ${o.sl_price} / TP ${o.tp_price}</td>
+            <td class="num">清算 ${o.liq_score} · 衰竭 ${o.exhaustion_score}</td>
+          </tr>`).join('');
+
+        document.getElementById('live-active-wrap').innerHTML = (activeRows || pendingRows)
+          ? `<table><thead><tr><th>标的</th><th>状态</th><th>价格/区间</th><th>止损/目标</th><th>浮盈/评分</th></tr></thead><tbody>${activeRows}${pendingRows}</tbody></table>`
+          : '<div class="empty">当前空仓且无挂单（遵守无密集清算区坚决空仓等待纪律）</div>';
+
+        // Events
+        document.getElementById('live-events').innerHTML = (data.event_log && data.event_log.length)
+          ? data.event_log.map(e => `
+              <div class="event-item">
+                <div class="event-meta"><b>${e.type}</b><span class="num">${e.time}</span></div>
+                <div>${e.message}</div>
+              </div>`).join('')
+          : '<div class="empty">暂无实时动态事件</div>';
+
+        // Closed trades
+        document.getElementById('live-closed-wrap').innerHTML = (data.closed_trades && data.closed_trades.length)
+          ? `<table><thead><tr><th>平仓时间</th><th>标的</th><th>方向</th><th>开仓 → 平仓</th><th>名义仓位</th><th>平仓原因</th><th>净盈亏</th></tr></thead><tbody>${
+              data.closed_trades.map(t => `
+                <tr>
+                  <td class="num">${(t.closed_utc || '').slice(5, 16).replace('T', ' ')}</td>
+                  <td><b>${t.symbol}</b></td>
+                  <td><span class="badge ${t.side === 'SHORT' ? 'b-bear' : 'b-bull'}">${t.side}</span></td>
+                  <td class="num">${t.entry} → ${t.exit}</td>
+                  <td class="num">${fmtPlainUSD(t.notional)}</td>
+                  <td>${t.reason}</td>
+                  <td class="num ${t.net_pnl >= 0 ? 'pos' : 'neg'}">${fmtUSD(t.net_pnl)}</td>
+                </tr>`).join('')
+            }</tbody></table>`
+          : '<div class="empty">纸盘暂无已平仓交易，可切换右上角「历史回测报告」查看 25D / 90D 完整实测表现</div>';
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function triggerScan() {
+      const btn = document.getElementById('btn-scan');
+      btn.disabled = true;
+      btn.textContent = '巡检中...';
+      try {
+        await fetch('/api/scan', { method: 'POST' });
+        await loadLive();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '立即巡检一次';
+      }
+    }
+
+    async function loadReportList() {
+      const sel = document.getElementById('report-select');
+      const res = await fetch('/api/reports');
+      const data = await res.json();
+      const files = data.files || [];
+      if (!files.length) return;
+      const prev = sel.value;
+      sel.innerHTML = files.map(f => `<option value="${f}">${f}</option>`).join('');
+      if (prev && files.includes(prev)) sel.value = prev;
+      else if (files.includes('backtest_25d_v3.json')) sel.value = 'backtest_25d_v3.json';
+      await loadBacktest();
+    }
+
+    function renderEquitySvg(trades, initEq) {
+      const pts = [initEq];
+      let eq = initEq;
+      for (const t of trades) {
+        eq += t.net_pnl;
+        pts.push(eq);
+      }
+      const w = 720, h = 210, pad = 28;
+      const minV = Math.min(...pts) * 0.995;
+      const maxV = Math.max(...pts) * 1.005;
+      const span = Math.max(maxV - minV, 1);
+      const coords = pts.map((v, i) => {
+        const x = pad + (i / Math.max(pts.length - 1, 1)) * (w - pad * 2);
+        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const baseY = h - pad - ((initEq - minV) / span) * (h - pad * 2);
+      const lineColor = eq >= initEq ? '#10b981' : '#ef4444';
+      const areaCoords = `${pad},${h - pad} ${coords.join(' ')} ${w - pad},${h - pad}`;
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:100%">
+          <defs>
+            <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${lineColor}" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="${lineColor}" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <line x1="${pad}" y1="${baseY.toFixed(1)}" x2="${w - pad}" y2="${baseY.toFixed(1)}"
+                stroke="#334155" stroke-dasharray="4 4" stroke-width="1"/>
+          <polygon points="${areaCoords}" fill="url(#eqGrad)"/>
+          <polyline points="${coords.join(' ')}" fill="none" stroke="${lineColor}" stroke-width="2.2"/>
+          <text x="${pad}" y="16" fill="#8b9bb4" font-size="11">峰值 ${fmtPlainUSD(Math.max(...pts))}</text>
+          <text x="${w - pad}" y="16" text-anchor="end" fill="${lineColor}" font-size="11">期末 ${fmtPlainUSD(eq)}</text>
+        </svg>`;
+    }
+
+    async function loadBacktest() {
+      const file = document.getElementById('report-select').value;
+      if (!file) return;
+      const res = await fetch('/api/backtest?file=' + encodeURIComponent(file));
+      const d = await res.json();
+      if (d.error) return;
+      const s = d.summary;
+
+      document.getElementById('bt-file-label').textContent = file;
+      document.getElementById('bt-equity').textContent = fmtPlainUSD(s.final_equity);
+      document.getElementById('bt-ret').innerHTML =
+        `基准 ${fmtPlainUSD(s.initial_equity)} · <span class="${s.total_return_pct >= 0 ? 'pos' : 'neg'}">${s.total_return_pct >= 0 ? '+' : ''}${s.total_return_pct}% (${fmtUSD(s.total_net_pnl)})</span>`;
+
+      document.getElementById('bt-wr').textContent = `${s.win_rate_pct}% · PF ${s.profit_factor}`;
+      document.getElementById('bt-wl').textContent = `${s.total_trades} 笔 (${s.wins}W / ${s.breakevens}BE / ${s.losses}L)`;
+
+      document.getElementById('bt-dd').innerHTML = `<span class="neg">${s.max_drawdown_pct}%</span>`;
+      document.getElementById('bt-avgr').textContent = `单笔净期望 ${s.avg_r >= 0 ? '+' : ''}${s.avg_r}R`;
+
+      const totalCost = s.total_fee_cost + s.total_slippage_cost;
+      document.getElementById('bt-cost').textContent = `-${fmtPlainUSD(totalCost)}`;
+      document.getElementById('bt-cost-sub').textContent = `手续费 $${s.total_fee_cost} · 滑点 $${s.total_slippage_cost} · 资金费 ${fmtUSD(-s.total_funding_cost)}`;
+
+      document.getElementById('bt-chart').innerHTML = renderEquitySvg(d.trades || [], s.initial_equity);
+
+      // Exit attribution bars
+      const attrEntries = Object.entries(d.exit_attribution || {}).sort((a, b) => Math.abs(b[1].net_pnl) - Math.abs(a[1].net_pnl));
+      const maxAbs = Math.max(...attrEntries.map(x => Math.abs(x[1].net_pnl)), 1);
+      document.getElementById('bt-attr').innerHTML = attrEntries.map(([k, v]) => {
+        const pct = Math.min(100, Math.abs(v.net_pnl) / maxAbs * 100);
+        const color = v.net_pnl >= 0 ? 'var(--green)' : 'var(--red)';
+        return `
+          <div class="bar-row">
+            <div class="bar-head">
+              <span><b>${k}</b> (${v.count} 笔)</span>
+              <span class="num ${v.net_pnl >= 0 ? 'pos' : 'neg'}">${fmtUSD(v.net_pnl)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+          </div>`;
+      }).join('');
+
+      // Symbol & side breakdown
+      const symHtml = Object.entries(d.symbol_breakdown || {}).map(([k, v]) =>
+        `<span style="margin-right:14px"><b>${k}</b>: ${v.count}笔 <span class="num ${v.net_pnl >= 0 ? 'pos' : 'neg'}">${fmtUSD(v.net_pnl)}</span></span>`
+      ).join('');
+      const sideHtml = Object.entries(d.side_breakdown || {}).map(([k, v]) =>
+        `<span style="margin-right:14px"><span class="badge ${k === 'SHORT' ? 'b-bear' : 'b-bull'}">${k}</span> ${v.count}笔 <span class="num ${v.net_pnl >= 0 ? 'pos' : 'neg'}">${fmtUSD(v.net_pnl)}</span></span>`
+      ).join('');
+      document.getElementById('bt-breakdowns').innerHTML = `<div style="font-size:12px;margin-bottom:6px">${symHtml}</div><div style="font-size:12px">${sideHtml}</div>`;
+
+      // Trades table
+      const trades = (d.trades || []).slice().reverse();
+      document.getElementById('bt-trade-count').textContent = `共 ${trades.length} 笔`;
+      document.getElementById('bt-trades-wrap').innerHTML = `
+        <table>
+          <thead><tr><th>开仓时间</th><th>标的</th><th>方向</th><th>入场 → 出场</th><th>持仓</th><th>平仓原因</th><th>R倍数</th><th>手续费</th><th>净盈亏</th></tr></thead>
+          <tbody>
+            ${trades.map(t => `
+              <tr>
+                <td class="num">${fmtTime(t.open_ts)}</td>
+                <td><b>${t.symbol}</b></td>
+                <td><span class="badge ${t.side === 'SHORT' ? 'b-bear' : 'b-bull'}">${t.side}</span></td>
+                <td class="num">${t.entry_price} → ${t.exit_price}</td>
+                <td class="num">${t.hold_hours}h</td>
+                <td>${t.exit_reason}</td>
+                <td class="num ${t.r_multiple >= 0 ? 'pos' : 'neg'}">${t.r_multiple >= 0 ? '+' : ''}${t.r_multiple}R</td>
+                <td class="num">-$${t.fee_cost}</td>
+                <td class="num ${t.net_pnl >= 0 ? 'pos' : 'neg'}">${fmtUSD(t.net_pnl)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    loadLive();
+    setInterval(() => { if (currentView === 'live') loadLive(); }, 10000);
+  </script>
+</body>
+</html>

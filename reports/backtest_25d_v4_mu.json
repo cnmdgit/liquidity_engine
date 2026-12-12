@@ -1,0 +1,191 @@
+{
+  "summary": {
+    "initial_equity": 100000.0,
+    "final_equity": 101058.22,
+    "total_return_pct": 1.06,
+    "max_drawdown_pct": -2.68,
+    "total_trades": 6,
+    "wins": 3,
+    "breakevens": 1,
+    "losses": 2,
+    "win_rate_pct": 50.0,
+    "profit_factor": 1.38,
+    "avg_r": 0.079,
+    "total_fee_cost": 321.08,
+    "total_slippage_cost": 106.39,
+    "total_funding_cost": -2.49,
+    "total_net_pnl": 1058.22
+  },
+  "exit_attribution": {
+    "FULL_TP": {
+      "count": 2,
+      "net_pnl": 3295.43
+    },
+    "TP1_THEN_BE": {
+      "count": 1,
+      "net_pnl": 544.56
+    },
+    "STOP_LOSS": {
+      "count": 2,
+      "net_pnl": -2781.79
+    },
+    "BE_EXIT": {
+      "count": 1,
+      "net_pnl": 0.02
+    }
+  },
+  "symbol_breakdown": {
+    "MUUSDT": {
+      "count": 6,
+      "wins": 3,
+      "net_pnl": 1058.22
+    }
+  },
+  "side_breakdown": {
+    "SHORT": {
+      "count": 6,
+      "wins": 3,
+      "net_pnl": 1058.22
+    }
+  },
+  "trades": [
+    {
+      "signal_id": "MUUSDT-SHORT-1",
+      "symbol": "MUUSDT",
+      "side": "SHORT",
+      "open_ts": 1795101300000,
+      "close_ts": 1795107900000,
+      "entry_price": 739.312108,
+      "exit_price": 692.894851,
+      "notional": 42760.73,
+      "filled_ratio": 1.0,
+      "exit_reason": "FULL_TP",
+      "gross_pnl": 1668.3,
+      "fee_cost": 29.93,
+      "slippage_cost": 8.55,
+      "funding_cost": -2.49,
+      "net_pnl": 1640.86,
+      "r_multiple": 1.159,
+      "peak_r": 1.689,
+      "hold_hours": 1.83,
+      "exhaustion_score": 93.0,
+      "liq_score": 152.32,
+      "meta": {}
+    },
+    {
+      "signal_id": "MUUSDT-SHORT-2",
+      "symbol": "MUUSDT",
+      "side": "SHORT",
+      "open_ts": 1795449000000,
+      "close_ts": 1795452900000,
+      "entry_price": 710.087648,
+      "exit_price": 709.37739,
+      "notional": 52852.98,
+      "filled_ratio": 1.0,
+      "exit_reason": "TP1_THEN_BE",
+      "gross_pnl": 578.39,
+      "fee_cost": 33.83,
+      "slippage_cost": 8.46,
+      "funding_cost": 0.0,
+      "net_pnl": 544.56,
+      "r_multiple": 0.41,
+      "peak_r": 0.841,
+      "hold_hours": 1.08,
+      "exhaustion_score": 85.0,
+      "liq_score": 165.91,
+      "meta": {}
+    },
+    {
+      "signal_id": "MUUSDT-SHORT-3",
+      "symbol": "MUUSDT",
+      "side": "SHORT",
+      "open_ts": 1795484100000,
+      "close_ts": 1795510500000,
+      "entry_price": 710.689834,
+      "exit_price": 686.796205,
+      "notional": 76639.06,
+      "filled_ratio": 1.0,
+      "exit_reason": "FULL_TP",
+      "gross_pnl": 1708.22,
+      "fee_cost": 53.65,
+      "slippage_cost": 15.33,
+      "funding_cost": 0.0,
+      "net_pnl": 1654.57,
+      "r_multiple": 1.026,
+      "peak_r": 1.424,
+      "hold_hours": 7.33,
+      "exhaustion_score": 75.0,
+      "liq_score": 251.09,
+      "meta": {}
+    },
+    {
+      "signal_id": "MUUSDT-SHORT-4",
+      "symbol": "MUUSDT",
+      "side": "SHORT",
+      "open_ts": 1795634400000,
+      "close_ts": 1795640100000,
+      "entry_price": 593.313757,
+      "exit_price": 603.579233,
+      "notional": 77880.0,
+      "filled_ratio": 1.0,
+      "exit_reason": "STOP_LOSS",
+      "gross_pnl": -1347.47,
+      "fee_cost": 63.86,
+      "slippage_cost": 21.81,
+      "funding_cost": 0.0,
+      "net_pnl": -1411.34,
+      "r_multiple": -1.06,
+      "peak_r": 0.199,
+      "hold_hours": 1.58,
+      "exhaustion_score": 75.0,
+      "liq_score": 163.61,
+      "meta": {}
+    },
+    {
+      "signal_id": "MUUSDT-SHORT-5",
+      "symbol": "MUUSDT",
+      "side": "SHORT",
+      "open_ts": 1795998000000,
+      "close_ts": 1796005800000,
+      "entry_price": 669.921989,
+      "exit_price": 669.251906,
+      "notional": 76821.49,
+      "filled_ratio": 1.0,
+      "exit_reason": "BE_EXIT",
+      "gross_pnl": 76.84,
+      "fee_cost": 76.82,
+      "slippage_cost": 30.73,
+      "funding_cost": 0.0,
+      "net_pnl": 0.02,
+      "r_multiple": 0.0,
+      "peak_r": 0.694,
+      "hold_hours": 2.17,
+      "exhaustion_score": 75.0,
+      "liq_score": 191.44,
+      "meta": {}
+    },
+    {
+      "signal_id": "MUUSDT-SHORT-6",
+      "symbol": "MUUSDT",
+      "side": "SHORT",
+      "open_ts": 1796007600000,
+      "close_ts": 1796020200000,
+      "entry_price": 671.184493,
+      "exit_price": 682.607628,
+      "notional": 76821.51,
+      "filled_ratio": 1.0,
+      "exit_reason": "STOP_LOSS",
+      "gross_pnl": -1307.45,
+      "fee_cost": 62.99,
+      "slippage_cost": 21.51,
+      "funding_cost": 0.0,
+      "net_pnl": -1370.45,
+      "r_multiple": -1.061,
+      "peak_r": 0.072,
+      "hold_hours": 3.5,
+      "exhaustion_score": 100.0,
+      "liq_score": 188.15,
+      "meta": {}
+    }
+  ]
+}
