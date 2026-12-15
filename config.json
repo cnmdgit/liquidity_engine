@@ -1,6 +1,6 @@
 {
   "universe": {
-    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "MUUSDT"],
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "HYPEUSDT", "UNIUSDT", "MUUSDT"],
     "max_concurrent_positions": 2,
     "correlation_guard": true,
     "symbol_max_leverage": {
@@ -8,6 +8,8 @@
       "ETHUSDT": 75.0,
       "SOLUSDT": 50.0,
       "BNBUSDT": 50.0,
+      "HYPEUSDT": 20.0,
+      "UNIUSDT": 25.0,
       "MUUSDT": 20.0
     }
   },
