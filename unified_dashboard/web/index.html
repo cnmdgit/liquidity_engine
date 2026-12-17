@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>三引擎综合监控看板 · CH-01 / US-GEX / Astra V2</title>
+<style>
+  :root {
+    --bg: #080c14; --card: #111827; --card2: #0f1624; --border: #1e293b;
+    --text: #e5ecf6; --muted: #8b9bb4; --green: #22c55e; --red: #ef4444;
+    --amber: #f59e0b; --blue: #3b82f6; --purple: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+  }
+  .brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: .15s;
+  }
+  .tab:hover { color: var(--text); border-color: #334155; }
+  .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn { background: #1e293b; color: var(--text); border: 1px solid #334155; padding: 7px 12px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn:hover { background: #334155; }
+  .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 18px; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px 17px; }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-val { font-size: 23px; font-weight: 700; margin-top: 5px; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .pos { color: var(--green); } .neg { color: var(--red); } .warn { color: var(--amber); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .b-green { background: rgba(34,197,94,.16); color: var(--green); }
+  .b-red { background: rgba(239,68,68,.16); color: var(--red); }
+  .b-amber { background: rgba(245,158,11,.16); color: var(--amber); }
+  .b-blue { background: rgba(59,130,246,.16); color: var(--blue); }
+  .b-purple { background: rgba(168,85,247,.16); color: var(--purple); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .dot-on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-off { background: var(--red); }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .empty { text-align: center; color: var(--muted); padding: 16px 0; font-size: 12px; }
+  .embed-frame { width: 100%; height: calc(100vh - 64px); border: none; display: none; background: var(--bg); }
+  .embed-frame.active { display: block; }
+  .engine-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; padding: 10px; background: var(--card2); border-radius: 8px; }
+  .engine-stats div { font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span>三引擎综合监控台</span>
+      <span class="sub mono" id="clockTxt">加载中...</span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="overview" onclick="switchTab('overview')">总览大盘</button>
+      <button class="tab" data-tab="ch01" onclick="switchTab('ch01')">CH-01 流动性</button>
+      <button class="tab" data-tab="us_gex" onclick="switchTab('us_gex')">US-GEX 美股</button>
+      <button class="tab" data-tab="astra" onclick="switchTab('astra')">Astra 趋势</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="onlineBadge" class="badge b-blue">--</span>
+      <button class="btn btn-primary" id="scanAllBtn" onclick="scanAll()">全部立即扫描</button>
+    </div>
+  </div>
+
+  <div id="view-overview" class="wrap">
+    <div class="grid4">
+      <div class="card"><div class="kpi-label">在线组合总净值 (MTM)</div><div class="kpi-val mono" id="kEquity">--</div><div class="sub mono" id="kInit">--</div></div>
+      <div class="card"><div class="kpi-label">组合净盈亏 / 收益率</div><div class="kpi-val mono" id="kPnl">--</div><div class="sub mono" id="kUnreal">--</div></div>
+      <div class="card"><div class="kpi-label">跨策略在途持仓 / 挂单</div><div class="kpi-val mono" id="kActive">--</div><div class="sub">实时汇总 3 套引擎</div></div>
+      <div class="card"><div class="kpi-label">总平仓笔数 / 综合胜率</div><div class="kpi-val mono" id="kTrades">--</div><div class="sub mono" id="kWl">--</div></div>
+    </div>
+
+    <div class="grid3" id="engineCards"></div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="sec-head"><span>跨策略在途持仓</span><span class="sub" id="posCount">0 仓</span></div>
+      <div id="posTable"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="sec-head"><span>跨策略挂单计划</span><span class="sub" id="pendCount">0 单</span></div>
+      <div id="pendTable"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head"><span>跨策略最近平仓明细（按时间倒序）</span><span class="sub">最多展示最近 80 笔</span></div>
+      <div id="tradeTable"></div>
+    </div>
+  </div>
+
+  <iframe id="frame-ch01" class="embed-frame" data-src="/embed/ch01/"></iframe>
+  <iframe id="frame-us_gex" class="embed-frame" data-src="/embed/us_gex/"></iframe>
+  <iframe id="frame-astra" class="embed-frame" data-src="/embed/astra/"></iframe>
+
+<script>
+const fmtUsd = v => (v >= 0 ? '+$' : '-$') + Math.abs(Number(v||0)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtMoney = v => '$' + Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtTs = ms => {
+  if (!ms) return '-';
+  const d = new Date(ms);
+  return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+};
+const engBadge = id => id === 'ch01' ? 'b-blue' : (id === 'us_gex' ? 'b-purple' : 'b-amber');
+
+let currentTab = 'overview';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('view-overview').style.display = tab === 'overview' ? 'block' : 'none';
+  ['ch01','us_gex','astra'].forEach(id => {
+    const f = document.getElementById('frame-' + id);
+    const active = tab === id;
+    f.classList.toggle('active', active);
+    if (active && !f.src) f.src = f.dataset.src;
+  });
+}
+
+async function scanAll() {
+  const btn = document.getElementById('scanAllBtn');
+  btn.disabled = true; btn.textContent = '扫描中...';
+  try { await fetch('/api/scan', {method:'POST'}); } finally {
+    btn.disabled = false; btn.textContent = '全部立即扫描'; loadOverview();
+  }
+}
+
+async function scanOne(eid) {
+  await fetch('/api/scan/' + eid, {method:'POST'});
+  loadOverview();
+}
+
+async function loadOverview() {
+  try {
+    const res = await fetch('/api/overview');
+    const d = await res.json();
+    const s = d.summary;
+    document.getElementById('clockTxt').textContent = d.server_utc;
+    const ob = document.getElementById('onlineBadge');
+    ob.textContent = `在线 ${s.online_count}/${s.total_engines}`;
+    ob.className = 'badge ' + (s.online_count === s.total_engines ? 'b-green' : (s.online_count > 0 ? 'b-amber' : 'b-red'));
+
+    document.getElementById('kEquity').textContent = fmtMoney(s.mtm_equity);
+    document.getElementById('kInit').textContent = `在线初始本金 ${fmtMoney(s.initial_equity)}`;
+    const totalPnl = s.mtm_equity - s.initial_equity;
+    document.getElementById('kPnl').innerHTML = `<span class="${totalPnl>=0?'pos':'neg'}">${fmtUsd(totalPnl)} (${s.return_pct>=0?'+':''}${s.return_pct}%)</span>`;
+    document.getElementById('kUnreal').textContent = `已实现 ${fmtUsd(s.realized_pnl)} · 浮盈 ${fmtUsd(s.unrealized_pnl)}`;
+    document.getElementById('kActive').textContent = `${s.active_positions} 仓 / ${s.pending_orders} 挂单`;
+    document.getElementById('kTrades').textContent = `${s.total_trades} 笔 · ${s.win_rate_pct}%`;
+    document.getElementById('kWl').textContent = `${s.wins} 胜 / ${s.losses} 负`;
+
+    document.getElementById('engineCards').innerHTML = d.engines.map(e => {
+      const retCls = e.return_pct >= 0 ? 'pos' : 'neg';
+      return `<div class="card">
+        <div class="sec-head">
+          <span><span class="dot ${e.online?'dot-on':'dot-off'}"></span>${e.name}</span>
+          <span class="badge ${engBadge(e.engine_id)}">${e.badge}</span>
+        </div>
+        <div class="sub mono" style="margin-bottom:6px;">${e.sub_status || '-'}</div>
+        <div class="engine-stats mono">
+          <div><div class="kpi-label">净值</div><b>${e.online ? fmtMoney(e.mtm_equity) : '离线'}</b></div>
+          <div><div class="kpi-label">收益率</div><b class="${retCls}">${e.online ? (e.return_pct>=0?'+':'')+e.return_pct+'%' : '-'}</b></div>
+          <div><div class="kpi-label">胜率 / PF</div><b>${e.online ? e.win_rate_pct+'% / '+e.profit_factor : '-'}</b></div>
+          <div><div class="kpi-label">已实现</div><b class="${e.net_pnl>=0?'pos':'neg'}">${e.online ? fmtUsd(e.net_pnl) : '-'}</b></div>
+          <div><div class="kpi-label">浮盈</div><b class="${e.unrealized_pnl>=0?'pos':'neg'}">${e.online ? fmtUsd(e.unrealized_pnl) : '-'}</b></div>
+          <div><div class="kpi-label">持仓 / 挂单</div><b>${e.active_count} / ${e.pending_count}</b></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+          <span class="sub mono">${e.online ? (e.last_scan_utc ? '扫描 ' + e.last_scan_utc.slice(11,19) + ' UTC' : '已连接') : '未启动'}</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" onclick="scanOne('${e.engine_id}')">扫描</button>
+            <button class="btn" onclick="switchTab('${e.engine_id}')">进入详情 →</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('posCount').textContent = `${d.active_positions.length} 仓`;
+    document.getElementById('posTable').innerHTML = d.active_positions.length
+      ? `<table><thead><tr><th>策略</th><th>标的</th><th>方向</th><th>开仓 → 标记</th><th>名义仓位</th><th>止损 / 止盈</th><th>浮盈</th><th>说明</th></tr></thead><tbody>` +
+        d.active_positions.map(p => `<tr>
+          <td><span class="badge ${engBadge(p.engine_id)}">${p.engine_name}</span></td>
+          <td class="mono"><b>${p.symbol}</b></td>
+          <td><span class="badge ${p.side==='LONG'?'b-green':'b-red'}">${p.side}</span></td>
+          <td class="mono">${p.entry_price} → ${p.mark_price}</td>
+          <td class="mono">${fmtMoney(p.notional)}</td>
+          <td class="mono">SL ${p.sl_price ?? '-'} / TP ${p.tp_price ?? '-'}</td>
+          <td class="mono ${p.unrealized_pnl>=0?'pos':'neg'}">${fmtUsd(p.unrealized_pnl)} (${p.unrealized_r>=0?'+':''}${p.unrealized_r}R)</td>
+          <td class="sub">${p.note || ''}</td>
+        </tr>`).join('') + '</tbody></table>'
+      : '<div class="empty">当前三套策略均无在途持仓</div>';
+
+    document.getElementById('pendCount').textContent = `${d.pending_orders.length} 单`;
+    document.getElementById('pendTable').innerHTML = d.pending_orders.length
+      ? `<table><thead><tr><th>策略</th><th>标的</th><th>方向</th><th>开仓区间</th><th>目标名义</th><th>止损 / 止盈</th><th>信号备注</th></tr></thead><tbody>` +
+        d.pending_orders.map(o => `<tr>
+          <td><span class="badge ${engBadge(o.engine_id)}">${o.engine_name}</span></td>
+          <td class="mono"><b>${o.symbol}</b></td>
+          <td><span class="badge ${o.side==='LONG'?'b-green':'b-red'}">${o.side}</span></td>
+          <td class="mono">${o.zone}</td>
+          <td class="mono">${fmtMoney(o.target_notional)}</td>
+          <td class="mono">SL ${o.sl_price} / TP ${o.tp_price}</td>
+          <td class="sub">${o.note}</td>
+        </tr>`).join('') + '</tbody></table>'
+      : '<div class="empty">当前无待成交挂单</div>';
+
+    document.getElementById('tradeTable').innerHTML = d.closed_trades.length
+      ? `<table><thead><tr><th>平仓时间</th><th>策略</th><th>标的</th><th>方向</th><th>开仓 → 平仓</th><th>名义仓位</th><th>平仓原因</th><th>净盈亏</th></tr></thead><tbody>` +
+        d.closed_trades.map(t => `<tr>
+          <td class="mono">${fmtTs(t.close_ts)}</td>
+          <td><span class="badge ${engBadge(t.engine_id)}">${t.engine_name}</span></td>
+          <td class="mono"><b>${t.symbol}</b></td>
+          <td><span class="badge ${t.side==='LONG'?'b-green':'b-red'}">${t.side}</span></td>
+          <td class="mono">${t.entry_price} → ${t.exit_price}</td>
+          <td class="mono">${fmtMoney(t.notional)}</td>
+          <td class="mono">${t.exit_reason}</td>
+          <td class="mono ${t.net_pnl>=0?'pos':'neg'}">${fmtUsd(t.net_pnl)} (${t.r_multiple>=0?'+':''}${t.r_multiple}R)</td>
+        </tr>`).join('') + '</tbody></table>'
+      : '<div class="empty">暂无已平仓记录</div>';
+  } catch (e) {
+    document.getElementById('clockTxt').textContent = '刷新失败: ' + e;
+  }
+}
+
+loadOverview();
+setInterval(() => { if (currentTab === 'overview') loadOverview(); }, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "host": "127.0.0.1",
+  "port": 8760,
+  "timeout_seconds": 4.0,
+  "engines": {
+    "ch01": {
+      "name": "CH-01 流动性反转",
+      "badge": "CRYPTO · MEAN-REV",
+      "base_url": "http://127.0.0.1:8765",
+      "state_path": "/api/live",
+      "scan_path": "/api/scan"
+    },
+    "us_gex": {
+      "name": "US-GEX-01 美股期权墙",
+      "badge": "US RTH · GEX",
+      "base_url": "http://127.0.0.1:8766",
+      "state_path": "/api/live",
+      "scan_path": "/api/scan"
+    },
+    "astra": {
+      "name": "Astra V2 趋势双轨",
+      "badge": "CRYPTO · TREND",
+      "base_url": "http://127.0.0.1:8767",
+      "state_path": "/api/state",
+      "scan_path": "/api/scan"
+    }
+  }
+}
