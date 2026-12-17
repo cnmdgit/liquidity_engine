@@ -89,12 +89,12 @@ def normalize_ch01(raw: Dict, meta_cfg: Dict) -> Dict:
             "close_ts": _to_ts_ms(t.get("close_ts") or t.get("closed_utc") or t.get("close_time")),
             "symbol": t.get("symbol", ""),
             "side": t.get("side", ""),
-            "entry_price": t.get("entry_price"),
-            "exit_price": t.get("exit_price"),
+            "entry_price": t.get("entry_price") if t.get("entry_price") is not None else t.get("entry"),
+            "exit_price": t.get("exit_price") if t.get("exit_price") is not None else t.get("exit"),
             "notional": float(t.get("notional", 0.0)),
-            "exit_reason": t.get("exit_reason", ""),
+            "exit_reason": t.get("exit_reason") or t.get("reason") or "",
             "net_pnl": float(t.get("net_pnl", 0.0)),
-            "r_multiple": float(t.get("r_multiple", 0.0)),
+            "r_multiple": float(t["r_multiple"]) if t.get("r_multiple") is not None else None,
         }
         for t in raw.get("closed_trades", [])
     ]

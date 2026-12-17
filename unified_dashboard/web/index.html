@@ -225,7 +225,7 @@ async function loadOverview() {
           <td class="mono">${t.entry_price} → ${t.exit_price}</td>
           <td class="mono">${fmtMoney(t.notional)}</td>
           <td class="mono">${t.exit_reason}</td>
-          <td class="mono ${t.net_pnl>=0?'pos':'neg'}">${fmtUsd(t.net_pnl)} (${t.r_multiple>=0?'+':''}${t.r_multiple}R)</td>
+          <td class="mono ${t.net_pnl>=0?'pos':'neg'}">${fmtUsd(t.net_pnl)}${t.r_multiple!=null ? ` (${t.r_multiple>=0?'+':''}${t.r_multiple}R)` : ''}</td>
         </tr>`).join('') + '</tbody></table>'
       : '<div class="empty">暂无已平仓记录</div>';
   } catch (e) {

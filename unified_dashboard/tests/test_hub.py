@@ -18,13 +18,17 @@ class TestUnifiedHub(unittest.TestCase):
                 "kpi": {"initial_equity": 100000, "equity": 103500, "total_net_pnl": 3500, "total_trades": 10, "wins": 6, "losses": 3, "win_rate_pct": 60.0, "profit_factor": 1.8},
                 "active_positions": [{"symbol": "ETHUSDT", "side": "SHORT", "entry_price": 3000, "mark_price": 2950, "notional": 50000, "current_sl": 3060, "tp_price": 2850, "unrealized_pnl": 800, "unrealized_r": 0.8, "filled_ratio": 100, "tp1_taken": True}],
                 "pending_orders": [],
-                "closed_trades": [{"symbol": "SOLUSDT", "side": "SHORT", "entry_price": 150, "exit_price": 145, "notional": 40000, "exit_reason": "FULL_TP", "net_pnl": 1200, "r_multiple": 1.1, "close_ts": 1797500000000}],
+                "closed_trades": [{"symbol": "SOLUSDT", "side": "SHORT", "entry": 150.25, "exit": 145.1, "notional": 40000, "reason": "FULL_TP", "net_pnl": 1200, "closed_utc": "2026-12-17T08:00:00+00:00"}],
             },
             {"name": "CH-01", "badge": "CRYPTO"},
         )
         self.assertEqual(ch01["mtm_equity"], 104300.0)
         self.assertEqual(ch01["active_count"], 1)
         self.assertEqual(len(ch01["trades"]), 1)
+        self.assertEqual(ch01["trades"][0]["entry_price"], 150.25)
+        self.assertEqual(ch01["trades"][0]["exit_price"], 145.1)
+        self.assertEqual(ch01["trades"][0]["exit_reason"], "FULL_TP")
+        self.assertIsNone(ch01["trades"][0]["r_multiple"])
 
         gex = normalize_us_gex(
             {
